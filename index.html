@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>QuickClip</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5.5' fill='%230a84ff'/%3E%3Cg transform='translate(4.8 4.8) scale(.6)'%3E%3Cpath fill='white' d='M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f2f2f7; --card: rgba(255,255,255,.75); --fill: rgba(120,120,128,.12);
+    --text: #1c1c1e; --dim: #6e6e73; --line: rgba(60,60,67,.16);
+    --accent: #0a84ff; --green: #248a3d; --red: #ff3b30; --code-bg: rgba(120,120,128,.12);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: rgba(28,28,30,.75); --fill: rgba(120,120,128,.24);
+      --text: #f5f5f7; --dim: #98989f; --line: rgba(84,84,88,.5); --green: #30d158; --red: #ff453a; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font-family: var(--font);
+    padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  svg.i { width: 1em; height: 1em; fill: currentColor; flex: none; }
+  main { width: min(100%, 640px); margin: 0 auto; }
+
+  header { display: flex; align-items: center; justify-content: space-between; margin: 8px 4px 18px; gap: 12px; }
+  h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -.03em; margin: 0; }
+  header p { margin: 4px 0 0; font-size: .85rem; color: var(--dim); }
+  kbd { font-family: var(--font); font-size: .78rem; background: var(--fill); padding: 1px 6px; border-radius: 6px; }
+
+  .btn {
+    all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 980px; font-size: .85rem; font-weight: 600;
+    background: var(--fill); color: var(--accent); transition: background .15s, transform .1s;
+  }
+  .btn:hover { background: color-mix(in srgb, var(--accent) 16%, var(--fill)); }
+  .btn:active { transform: scale(.96); }
+  .btn:focus-visible, #drop:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 2px; }
+  .btn.danger { color: var(--red); }
+  .btn .i { font-size: 18px; }
+  .btn.done { color: var(--green); }
+
+  #drop {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; cursor: pointer;
+    padding: 36px 20px; margin-bottom: 22px; border-radius: 24px;
+    background: var(--card); border: 1.5px dashed var(--line);
+    -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+    transition: border-color .2s, background .2s, transform .2s;
+  }
+  #drop:hover, #drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+  #drop.over { transform: scale(1.01); }
+  #drop .i { font-size: 44px; color: var(--accent); }
+  #drop strong { font-size: 1.05rem; letter-spacing: -.01em; }
+  #drop span { font-size: .85rem; color: var(--dim); }
+  #file-input { display: none; }
+
+  .list-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 10px; }
+  .list-head h2 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0; }
+  #list { display: grid; gap: 14px; }
+  .empty { text-align: center; color: var(--dim); font-size: .9rem; padding: 24px 0; }
+
+  .item {
+    background: var(--card); border: .5px solid var(--line); border-radius: 20px; padding: 14px;
+    -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+    animation: in .3s ease both;
+  }
+  @keyframes in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+  .item img { display: block; max-width: 100%; max-height: 360px; margin: 0 auto 12px; border-radius: 12px; border: .5px solid var(--line); }
+  .item pre {
+    margin: 0 0 12px; padding: 12px; border-radius: 12px; background: var(--code-bg);
+    font: .8rem/1.5 var(--mono); max-height: 160px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .meta .tag { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; color: var(--dim); margin-right: auto; }
+  .meta .tag .i { font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></symbol>
+</svg>
+
+<main>
+  <header>
+    <div>
+      <h1>QuickClip</h1>
+      <p>Paste with <kbd>⌘V</kbd> / <kbd>Ctrl+V</kbd>, drop files, or click to browse.</p>
+    </div>
+  </header>
+
+  <div id="drop" role="button" tabindex="0" aria-label="Paste, drop or browse for content">
+    <svg class="i"><use href="#i-upload"/></svg>
+    <strong>Paste, drop or click</strong>
+    <span>Images and text are kept here until you close the tab</span>
+    <input type="file" id="file-input" multiple>
+  </div>
+
+  <div class="list-head">
+    <h2 id="count">History</h2>
+    <button class="btn danger" id="clear" type="button" hidden><svg class="i"><use href="#i-delete"/></svg>Clear all</button>
+  </div>
+  <section id="list" aria-live="polite">
+    <p class="empty" id="empty">Nothing captured yet.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const list = $('list'), drop = $('drop'), input = $('file-input'), clearBtn = $('clear'), empty = $('empty'), count = $('count');
+  const urls = new Set();
+  const icon = id => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i');
+    const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#i-' + id); s.append(u); return s; };
+  const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  const btn = (label, ic, onClick, tag = 'button') => {
+    const b = el(tag, 'btn'); if (tag === 'button') b.type = 'button';
+    b.append(icon(ic), document.createTextNode(label)); if (onClick) b.addEventListener('click', onClick); return b;
+  };
+
+  function refresh() {
+    const n = list.querySelectorAll('.item').length;
+    empty.hidden = n > 0; clearBtn.hidden = n === 0;
+    count.textContent = n ? `History · ${n}` : 'History';
+  }
+
+  function addItem(data, mime) {
+    const isImg = mime.startsWith('image/');
+    const card = el('article', 'item');
+    const meta = el('div', 'meta');
+    const time = new Date().toLocaleTimeString();
+    let url, name;
+
+    if (isImg) {
+      url = URL.createObjectURL(data); urls.add(url);
+      const ext = (mime.split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/\+.*/, '');
+      name = `image-${stamp()}.${ext}`;
+      const img = el('img'); img.src = url; img.alt = 'Pasted image'; card.append(img);
+      meta.append(Object.assign(el('span', 'tag'), {}));
+      meta.firstChild.append(icon('image'), document.createTextNode(`${ext.toUpperCase()} · ${time}`));
+    } else {
+      const text = data; // string
+      const blob = new Blob([text], { type: 'text/plain' });
+      url = URL.createObjectURL(blob); urls.add(url); name = `note-${stamp()}.txt`;
+      const pre = el('pre', '', text.length > 800 ? text.slice(0, 800) + '…' : text); card.append(pre);
+      meta.append(el('span', 'tag'));
+      meta.firstChild.append(icon('text'), document.createTextNode(`Text · ${text.length} chars · ${time}`));
+      const copy = btn('Copy', 'copy', async () => {
+        try { await navigator.clipboard.writeText(text); } catch { return; }
+        copy.classList.add('done'); copy.replaceChildren(icon('check'), document.createTextNode('Copied'));
+        setTimeout(() => { copy.classList.remove('done'); copy.replaceChildren(icon('copy'), document.createTextNode('Copy')); }, 1400);
+      });
+      meta.append(copy);
+    }
+
+    const dl = btn('Download', 'download', null, 'a'); dl.href = url; dl.download = name;
+    const rm = btn('Remove', 'delete', () => { card.remove(); URL.revokeObjectURL(url); urls.delete(url); refresh(); });
+    rm.classList.add('danger');
+    meta.append(dl, rm); card.append(meta);
+    list.prepend(card); refresh();
+  }
+
+  function handleFile(file) {
+    if (file.type.startsWith('image/')) addItem(file, file.type);
+    else if (file.type.startsWith('text/') || !file.type) file.text().then(t => addItem(t, 'text/plain'));
+  }
+
+  document.addEventListener('paste', e => {
+    const items = [...(e.clipboardData?.items || [])];
+    const files = items.filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
+    if (files.length) { e.preventDefault(); files.forEach(handleFile); return; }
+    const t = e.clipboardData.getData('text/plain');
+    if (t) { e.preventDefault(); addItem(t, 'text/plain'); }
+  });
+
+  drop.addEventListener('click', () => input.click());
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  input.addEventListener('change', () => { [...input.files].forEach(handleFile); input.value = ''; });
+
+  ['dragenter', 'dragover'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => window.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.relatedTarget === null) drop.classList.remove('over'); }));
+  window.addEventListener('drop', e => [...e.dataTransfer.files].forEach(handleFile));
+
+  clearBtn.addEventListener('click', () => {
+    list.querySelectorAll('.item').forEach(i => i.remove());
+    urls.forEach(u => URL.revokeObjectURL(u)); urls.clear(); refresh();
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>
