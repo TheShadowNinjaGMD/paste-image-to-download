@@ -7,11 +7,28 @@
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://theshadowninjagmd.github.io/paste-image-to-download/)
 <!-- badges:end -->
 
-> A simple way to download images in your clipbaord.
+> QuickClip: paste, drop or pick images and text in the browser and download them as files, with a session-only history.
 
-## Overview
+<!-- features:begin -->
+## Key Features
 
-A simple way to download images in your clipbaord.
+- **Paste from the clipboard**: Ctrl/Cmd+V adds a pasted image, or text if there is no image.
+- **Drop or browse**: Drag files onto the page or click the drop area to pick several at once.
+- **Download as a file**: Images download as image-<timestamp>.<ext>; pasted text as note-<timestamp>.txt.
+- **Text preview and copy**: Shows the first 800 characters of pasted text with a Copy button.
+- **Session history**: Newest first, with Remove and Clear all.
+- **Private by design**: Everything stays in your browser tab, nothing is uploaded or stored, and the list is gone when you close the tab.
+
+### How to use
+
+1. Copy an image or text anywhere.
+2. Open the page and press Ctrl/Cmd+V (or drop files).
+3. Press Download on an item.
+
+### Requirements
+
+Runs in the browser with no third-party requests. The page is branded QuickClip.
+<!-- features:end -->
 
 ## Tech Stack
 
